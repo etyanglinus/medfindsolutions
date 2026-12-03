@@ -99,7 +99,10 @@ Route::group(['middleware'=>'translation', 'as' => 'admin.', 'prefix' => 'admin'
     Route::get('settings', [SettingController::class, 'settings'])->name('settings');
 
     Route::get('pages/footer/{page?}', [\App\Http\Controllers\Admin\FooterPageController::class, 'edit'])->middleware('auth:admin')->name('footer-pages.edit');
-    Route::put('pages/footer/{page}', [\App\Http\Controllers\Admin\FooterPageController::class, 'update'])->middleware('auth:admin')->name('footer-pages.update');
+    Route::put('pages/footer/{page}', [\App\Http\Controllers\Admin\FooterPageController::class, 'update'])
+        ->middleware('auth:admin')
+        ->withoutMiddleware(\App\Http\Middleware\PreventXSSAttackMiddleware::class)
+        ->name('footer-pages.update');
 
     Route::name('pages.')->prefix('pages')->group(function () {
         Route::get('about-us', [AboutUsPageController::class, 'index'])->name('about-us.index');

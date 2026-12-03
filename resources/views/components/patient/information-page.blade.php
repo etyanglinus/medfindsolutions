@@ -1,7 +1,7 @@
 @props(['heading', 'type'])
 
 <div class="mf-information">
-    <header class="mf-information__hero">
+    <header class="mf-information__hero {{ in_array($type, ['about-us', 'faq'], true) ? 'mf-information__hero--clinic' : '' }}">
         <div class="container mf-information__intro">
             <nav aria-label="{{ __('Breadcrumb') }}">
                 <a href="{{ route('home') }}">{{ __('Home') }}</a>
@@ -26,6 +26,7 @@
                     <h2>{{ __('Related pages') }}</h2>
                     <ul>
                         @foreach ([
+                            'about-us' => [__('About Us'), url('about-us')],
                             'privacy-policy' => [__('Privacy Policy'), route('website.privacy-policy')],
                             'terms-condition' => [__('Terms & Conditions'), route('website.termsCondition')],
                             'faq' => [__('FAQ'), route('website.faq')],
@@ -45,11 +46,13 @@
 <style>
     .mf-information { background: #eff6f6; color: #13313b; padding-bottom: clamp(3rem, 7vw, 6rem); }
     .mf-information__hero {
+        --mf-information-photo: url('{{ asset('uploads/website-images/medfind-pages-policy.webp') }}');
         background: linear-gradient(90deg, #082c36 5%, rgba(8, 44, 54, .94) 32%, rgba(8, 44, 54, .46) 68%, rgba(8, 44, 54, .16)),
-            url('{{ asset('uploads/website-images/medfind-hero-facility.webp') }}') center 19% / cover;
+            var(--mf-information-photo) center 23% / cover;
         color: #fff;
         padding: clamp(3rem, 8vw, 6.6rem) 0 clamp(4rem, 9vw, 7.7rem);
     }
+    .mf-information__hero--clinic { --mf-information-photo: url('{{ asset('uploads/website-images/medfind-pages-clinic.webp') }}'); }
     .mf-information__intro nav { display: flex; flex-wrap: wrap; gap: .55rem; font-size: .9rem; color: #e0f7f2; }
     .mf-information__intro nav a { color: inherit; text-decoration: underline; }
     .mf-information__intro h1 { color: #fff; font-size: clamp(2.2rem, 5vw, 4rem); line-height: 1.08; margin: .65rem 0 0; max-width: 14ch; }
@@ -61,6 +64,12 @@
     .mf-information__article h2:first-child, .mf-information__article h3:first-child { margin-top: 0; }
     .mf-information__article h2 { font-size: clamp(1.4rem, 3vw, 1.75rem); }
     .mf-information__article h3 { font-size: 1.15rem; }
+    .mf-information__article figure { margin: 0 0 1.5rem; }
+    .mf-information__article figure img { width: 100%; border-radius: .8rem; }
+    .mf-information__article hr { margin: 2rem 0; border-color: #cbdfe0; }
+    .mf-information__article table { display: block; overflow-x: auto; margin-bottom: 1rem; }
+    .mf-information__article th, .mf-information__article td { border: 1px solid #d4e5e6; padding: .55rem .8rem; }
+    .mf-information__article th { background: #eff7f6; }
     .mf-information__article p { color: #324c53; margin-bottom: .85rem; }
     .mf-information__article ul, .mf-information__article ol { padding-inline-start: 1.5rem; margin-bottom: 1rem; }
     .mf-information__article ul { list-style: disc; }
@@ -83,8 +92,9 @@
     }
     @media (max-width: 575.98px) {
         .mf-information__hero {
-            background-image: linear-gradient(90deg, #082c36, rgba(8, 44, 54, .74) 72%, rgba(8, 44, 54, .42)),
-                url('{{ asset('uploads/website-images/medfind-hero-facility-mobile.webp') }}');
+            background-position: 64% 20%;
+            background-image: linear-gradient(90deg, #082c36, rgba(8, 44, 54, .85) 60%, rgba(8, 44, 54, .47)),
+                var(--mf-information-photo);
         }
     }
     @media (prefers-reduced-motion: no-preference) {
@@ -101,7 +111,7 @@
     (() => {
         const page = document.querySelector('.mf-information');
         const navigation = page.querySelector('[data-section-nav]');
-        const headings = page.querySelectorAll('.mf-information__article h2');
+        const headings = page.querySelectorAll('.mf-information__article h2, .mf-information__article summary');
         if (headings.length < 2) return;
         const list = navigation.querySelector('ul');
         headings.forEach((heading, index) => {

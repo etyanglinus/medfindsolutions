@@ -6,7 +6,7 @@ use Illuminate\Support\Str;
 
 class InformationPageContent
 {
-    public static function document(string $html, string $title): string
+    public static function document(string $html, string $title, bool $keepTitle = false): string
     {
         $text = self::pastedText($html, '<p><br>');
         if ($text === null) {
@@ -21,7 +21,7 @@ class InformationPageContent
             }
 
             $heading = trim($line, '* ');
-            if (Str::slug(str_replace('&', 'and', $heading)) === Str::slug(str_replace('&', 'and', $title))) {
+            if (!$keepTitle && Str::slug(str_replace('&', 'and', $heading)) === Str::slug(str_replace('&', 'and', $title))) {
                 continue;
             }
 
@@ -47,7 +47,7 @@ class InformationPageContent
     {
         $text = self::pastedText($html, '<p><br><details><summary>');
         if ($text === null) {
-            return $html;
+            return self::richFaq($html);
         }
 
         $sections = preg_split('/^(?:\*\*)?((?:\d+[.)][ \t]+|Q:[ \t]*).+?\?)(?:\*\*)?[ \t]*$/mi', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
@@ -67,6 +67,39 @@ class InformationPageContent
         }
 
         return $output;
+    }
+
+    private static function richFaq(string $html): string
+    {
+        if (str_contains($html, '<details')) {
+            return $html;
+        }
+
+        $document = new \DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8"><body>'.$html.'</body>', LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+        $body = $document->getElementsByTagName('body')->item(0);
+        $output = '';
+        $answer = null;
+        foreach ($body?->childNodes ?? [] as $node) {
+            $label = trim($node->textContent);
+            if ($node instanceof \DOMElement && preg_match('/^(?:\d+[.)]\s+|Q:\s*).+\?$/i', $label)) {
+                if ($answer !== null) {
+                    $output .= $answer.'</div></details>';
+                }
+                $output .= '<details><summary>'.e($label).'</summary><div class="mf-information__answer">';
+                $answer = '';
+                continue;
+            }
+
+            $fragment = $document->saveHTML($node);
+            if ($answer === null) {
+                $output .= $fragment;
+            } elseif ($node->nodeName !== 'hr') {
+                $answer .= $fragment;
+            }
+        }
+
+        return $answer === null ? $html : $output.$answer.'</div></details>';
     }
 
     private static function pastedText(string $html, string $allowed): ?string
