@@ -260,11 +260,6 @@
                         $authName    = $authUser->name;
                         $dashRoute   = route('clinic.dashboard');
                         $logoutRoute = route('clinic.logout');
-                    } elseif (auth('admin')->check()) {
-                        $authUser    = auth('admin')->user();
-                        $authName    = $authUser->name;
-                        $dashRoute   = route('admin.dashboard');
-                        $logoutRoute = route('admin.logout');
                     }
                 @endphp
 

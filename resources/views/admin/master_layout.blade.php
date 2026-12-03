@@ -50,9 +50,9 @@
                 </div>
                 <ul class="navbar-nav">
                     <li class="dropdown dropdown-list-toggle">
-                        <a target="_blank" href="{{ route('home') }}" class="nav-link nav-link-lg p-0">
+                        <a target="_blank" rel="noopener" href="{{ route('home') }}" class="nav-link nav-link-lg p-0">
                             <i class="fas fa-home"></i> <span
-                                class="d-md-none d-lg-inline-block">{{ __('Visit Website') }}</span></i>
+                                class="d-md-none d-lg-inline-block">{{ __('Visit Website') }}</span>
                         </a>
                     </li>
 
