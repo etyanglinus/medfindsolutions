@@ -7,6 +7,7 @@ use App\Models\AboutUsPage;
 use App\Models\AboutUsPageTranslation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Modules\Faq\app\Models\Faq;
@@ -28,11 +29,8 @@ class FooterPageController extends Controller
     public function edit(Request $request, string $page = 'about-us'): View
     {
         $this->authorizePage($request, $page);
-        $languages = Language::orderBy('name')->get(['code', 'name']);
-        $code = $request->query('code') ?? getSessionLanguage();
-        if (!$languages->contains('code', $code)) {
-            $code = $languages->first()?->code ?? config('app.locale');
-        }
+        $languages = $this->languages();
+        $code = $this->resolveLanguage($languages, $request->query('code'));
 
         return view('admin.pages.footer-content', [
             'pages' => self::PAGES,
@@ -48,10 +46,18 @@ class FooterPageController extends Controller
     {
         $this->authorizePage($request, $page);
         $data = $request->validate([
-            'code' => ['required', 'string', 'exists:languages,code'],
             'content' => ['required', 'string', 'max:100000'],
         ]);
-        $code = $data['code'];
+        $selectedCode = $request->query('code') ?? $request->input('code');
+        $languages = $this->languages();
+        $code = $this->resolveLanguage($languages, $selectedCode);
+
+        if ($languages->isNotEmpty() && $selectedCode !== null && $selectedCode !== $code) {
+            return redirect()->route('admin.footer-pages.edit', ['page' => $page, 'code' => $code])
+                ->withInput(['content' => $data['content']])
+                ->with('footer-language-warning', __('That language is no longer available. Your text is still below. Review the language and click Save and publish again.'));
+        }
+
         $text = str_replace(["\r\n", "\r"], "\n", $data['content']);
         [$title, $slug] = self::PAGES[$page];
 
@@ -79,6 +85,25 @@ class FooterPageController extends Controller
 
         return redirect()->route('admin.footer-pages.edit', ['page' => $page, 'code' => $code])
             ->with('message', __('Page saved.'));
+    }
+
+    private function languages(): Collection
+    {
+        return Language::orderBy('name')->get(['code', 'name', 'is_default']);
+    }
+
+    private function resolveLanguage(Collection $languages, mixed $selectedCode): string
+    {
+        $sessionCode = getSessionLanguage();
+
+        if (is_string($selectedCode) && $languages->contains('code', $selectedCode)) {
+            return $selectedCode;
+        }
+
+        return $languages->firstWhere('code', $sessionCode)?->code
+            ?? $languages->firstWhere('is_default', true)?->code
+            ?? $languages->first()?->code
+            ?? $sessionCode;
     }
 
     private function authorizePage(Request $request, string $page): void

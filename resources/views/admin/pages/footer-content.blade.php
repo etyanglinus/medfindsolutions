@@ -23,22 +23,29 @@
                     @endif
 
                     <h2 class="h4">{{ __($pages[$page][0]) }}</h2>
-                    <form method="GET" action="{{ route('admin.footer-pages.edit', ['page' => $page]) }}" class="mb-3">
-                        <label for="footer-language">{{ __('Content language') }}</label>
-                        <div class="d-flex align-items-center">
-                            <select id="footer-language" name="code" class="form-control w-auto mr-2">
-                                @foreach ($languages as $language)
-                                    <option value="{{ $language->code }}" @selected($code === $language->code)>{{ $language->name }}</option>
-                                @endforeach
-                            </select>
-                            <button type="submit" class="btn btn-outline-primary">{{ __('Open language') }}</button>
-                        </div>
-                    </form>
+                    @if (session('footer-language-warning'))
+                        <div class="alert alert-warning" role="alert">{{ session('footer-language-warning') }}</div>
+                    @endif
 
-                    <form method="POST" action="{{ route('admin.footer-pages.update', ['page' => $page]) }}">
+                    @if ($languages->count() > 1)
+                        <form method="GET" action="{{ route('admin.footer-pages.edit', ['page' => $page]) }}" class="mb-3">
+                            <label for="footer-language">{{ __('Content language') }}</label>
+                            <div class="d-flex align-items-center">
+                                <select id="footer-language" name="code" class="form-control w-auto mr-2">
+                                    @foreach ($languages as $language)
+                                        <option value="{{ $language->code }}" @selected($code === $language->code)>{{ $language->name }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="btn btn-outline-primary">{{ __('Open language') }}</button>
+                            </div>
+                        </form>
+                    @else
+                        <p class="text-muted">{{ __('Content language') }}: {{ $languages->first()?->name ?? $code }}</p>
+                    @endif
+
+                    <form method="POST" action="{{ route('admin.footer-pages.update', ['page' => $page, 'code' => $code]) }}">
                         @csrf
                         @method('PUT')
-                        <input type="hidden" name="code" value="{{ $code }}">
                         <div class="form-group">
                             <label for="footer-page-content">{{ __('Page content') }}</label>
                             <p id="footer-paste-help" class="text-muted">
@@ -51,7 +58,6 @@
                                 rows="18" style="height:auto; min-height:360px" maxlength="100000"
                                 aria-describedby="footer-paste-help" required>{{ old('content', $content) }}</textarea>
                             @error('content') <p class="text-danger mt-2" role="alert">{{ $message }}</p> @enderror
-                            @error('code') <p class="text-danger mt-2" role="alert">{{ $message }}</p> @enderror
                         </div>
                         <button type="submit" class="btn btn-primary">{{ __('Save and publish') }}</button>
                         <a class="btn btn-outline-secondary" href="{{ $publicUrl }}" target="_blank" rel="noopener">{{ __('View public page') }}</a>
