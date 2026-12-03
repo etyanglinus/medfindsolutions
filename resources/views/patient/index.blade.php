@@ -10,7 +10,7 @@
 
 @section('patient-content')
 
-    <!-- Compact Cross-directory Hero -->
+    <!-- Cross-directory Hero -->
     <section class="mf-home-hero">
         <div class="container">
             <div class="mf-home-hero__content">
@@ -338,13 +338,35 @@
 
     <!-- Extra UI Style Extensions Hook -->
     <style>
-        .mf-home-hero { background: #fff url('{{ asset('uploads/website-images/dummy/doctor-1.webp') }}') right center / auto 100% no-repeat; border-bottom: 1px solid #e2e8f0; color: #102a43; min-height: 370px; padding: 3.8rem 0; position: relative; }
-        .mf-home-hero::after { background: linear-gradient(90deg, #fff 0%, rgba(255,255,255,.96) 42%, rgba(255,255,255,0) 75%); content: ''; inset: 0; pointer-events: none; position: absolute; }
-        .mf-home-hero .container { position: relative; z-index: 1; }
-        .mf-home-hero__content { max-width: 780px; }
-        .mf-home-hero__eyebrow { color: #087ea4; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-        .mf-home-hero h1 { color: #102a43; font-size: clamp(2rem, 3.4vw, 3.1rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.12; margin: .85rem 0 .7rem; max-width: 690px; }
-        .mf-home-hero p { color: #526b7a; font-size: 1rem; line-height: 1.7; margin-bottom: 1.55rem; max-width: 620px; }
+        .mf-home-hero {
+            background: #082c36;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            isolation: isolate;
+            min-height: 470px;
+            padding: clamp(3.5rem, 6vw, 6rem) 0;
+            position: relative;
+        }
+        .mf-home-hero::before,
+        .mf-home-hero::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+        .mf-home-hero::before {
+            background: url('{{ asset('uploads/website-images/medfind-home-hero.webp') }}') center 10% / cover no-repeat;
+            z-index: -2;
+        }
+        .mf-home-hero::after {
+            background: linear-gradient(90deg, #082c36 0%, rgba(8,44,54,.97) 28%, rgba(8,44,54,.84) 43%, rgba(8,44,54,.18) 68%, transparent 84%);
+            z-index: -1;
+        }
+        .mf-home-hero__content { max-width: 660px; }
+        .mf-home-hero__eyebrow { color: #a3eade; font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+        .mf-home-hero h1 { color: #fff; font-size: clamp(2.1rem, 4.1vw, 3.85rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.06; margin: .85rem 0 .9rem; max-width: 590px; }
+        .mf-home-hero p { color: #ecf7f6; font-size: 1rem; line-height: 1.65; margin-bottom: 1.55rem; max-width: 470px; }
         .mf-global-search { align-items: stretch; background: #fff; border: 4px solid rgba(255,255,255,.22); border-radius: 14px; box-shadow: 0 16px 35px rgba(0,0,0,.2); display: flex; max-width: 760px; overflow: hidden; }
         .mf-global-search__query, .mf-global-search__category { align-items: center; display: flex; min-width: 0; }
         .mf-global-search__query { flex: 1 1 52%; }
@@ -354,9 +376,52 @@
         .mf-global-search select { cursor: pointer; }
         .mf-global-search__button { align-items: center; background: #d62839; border: 0; color: #fff; display: flex; font-size: .84rem; font-weight: 700; gap: .7rem; justify-content: center; min-width: 130px; padding: 0 1.1rem; transition: background .2s ease; }
         .mf-global-search__button:hover { background: #b91c2b; }
-        .mf-home-hero__signals { color: #526b7a; display: flex; flex-wrap: wrap; font-size: .74rem; gap: 1.2rem; margin-top: 1rem; }
-        .mf-home-hero__signals i { color: #d62839; margin-right: .35rem; }
-        @media (max-width: 767.98px) { .mf-home-hero { background-size: auto 48%; background-position: right bottom; min-height: 0; padding: 3rem 0 12rem; } .mf-home-hero::after { background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,.96) 60%, rgba(255,255,255,.2) 100%); } .mf-global-search { border-width: 3px; flex-wrap: wrap; } .mf-global-search__query, .mf-global-search__category { flex-basis: 100%; } .mf-global-search__category { border-left: 0; border-top: 1px solid #dbe5ea; } .mf-global-search__button { min-height: 46px; width: 100%; } }
+        .mf-global-search:focus-within { outline: 3px solid #a3eade; outline-offset: 3px; }
+        .mf-global-search input:focus-visible,
+        .mf-global-search select:focus-visible,
+        .mf-global-search__button:focus-visible { outline: 2px solid #087ea4; outline-offset: -3px; }
+        .mf-global-search__button:focus-visible { outline-color: #fff; }
+        .mf-home-hero__signals { color: #ecf7f6; display: flex; flex-wrap: wrap; font-size: .8rem; gap: .5rem 1.15rem; margin-top: 1rem; }
+        .mf-home-hero__signals i { color: #a3eade; margin-right: .35rem; }
+
+        @media (max-width: 991.98px) {
+            .mf-home-hero { min-height: 0; padding: clamp(12rem, 34vw, 17rem) 0 2.75rem; }
+            .mf-home-hero::before {
+                background-image: url('{{ asset('uploads/website-images/medfind-home-hero-mobile.webp') }}');
+                background-position: center top;
+                background-size: cover;
+                bottom: auto;
+                height: clamp(15rem, 44vw, 22rem);
+            }
+            .mf-home-hero::after {
+                background: linear-gradient(180deg, transparent 2rem, rgba(8,44,54,.12) 7rem, #082c36 clamp(15rem, 44vw, 22rem));
+            }
+        }
+        @media (min-width: 576px) and (max-width: 991.98px) {
+            .mf-home-hero::before {
+                background-image: url('{{ asset('uploads/website-images/medfind-home-hero.webp') }}');
+            }
+        }
+        @media (max-width: 767.98px) {
+            .mf-global-search { border-width: 3px; flex-wrap: wrap; }
+            .mf-global-search__query, .mf-global-search__category { flex-basis: 100%; }
+            .mf-global-search__category { border-left: 0; border-top: 1px solid #dbe5ea; }
+            .mf-global-search__button { min-height: 46px; width: 100%; }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            .mf-home-hero::before { animation: mf-hero-photo-in .65s ease-out both; }
+            .mf-home-hero__content { animation: mf-hero-content-in .55s ease-out both; }
+            .mf-global-search__button i { transition: transform .2s ease; }
+            .mf-global-search__button:hover i { transform: translateX(3px); }
+        }
+        @keyframes mf-hero-photo-in {
+            from { opacity: .45; }
+            to { opacity: 1; }
+        }
+        @keyframes mf-hero-content-in {
+            from { opacity: .7; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
         .text-truncate-2 {
             display: -webkit-box;
             -webkit-line-clamp: 2;

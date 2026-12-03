@@ -795,13 +795,9 @@ class GlobalSettingController extends Controller {
         return redirect()->back()->with($notification);
     }
 
-    public function update_maintenance_mode_status() {
+    public function update_maintenance_mode_status(\App\Services\MaintenanceService $maintenance) {
         checkAdminHasPermissionAndThrowException('setting.update');
-        $status = $this->cachedSetting?->maintenance_mode == 1 ? 0 : 1;
-
-        Setting::where('key', 'maintenance_mode')->update(['value' => $status]);
-
-        Cache::forget('setting');
+        $maintenance->toggle();
 
         return response()->json([
             'success' => true,

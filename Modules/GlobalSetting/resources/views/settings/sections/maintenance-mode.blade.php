@@ -4,7 +4,7 @@
             <div class="alert-icon"><i class="far fa-lightbulb"></i></div>
             <div class="alert-body">
                 <div class="alert-title">{{ __('Warning') }}</div>
-                {{ __("If you enable maintenance mode, regular users won't be able to access the website. Please make sure to inform users about the temporary unavailability.") }}
+                {{ __('Only the owner admin can use the system during maintenance. Account holders receive an email when maintenance starts and when it ends.') }}
             </div>
         </div>
         @php($maintenanceService = app(\App\Services\MaintenanceService::class))

@@ -7,7 +7,6 @@ use App\Models\Admin;
 use App\Traits\GetGlobalInformationTrait;
 use App\Traits\GlobalMailTrait;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -26,8 +25,6 @@ class PasswordResetLinkController extends Controller {
      */
     public function custom_forget_password(Request $request) {
 
-        $setting = Cache::get('setting');
-
         $request->validate([
             'email' => ['required', 'email'],
         ], [
@@ -40,13 +37,12 @@ class PasswordResetLinkController extends Controller {
             $admin->forget_password_token = Str::random(100);
             $admin->save();
 
-            [$subject, $message] = $this->fetchEmailTemplate('password_reset', ['user_name' => $admin->name]);
-            $link = [__('CONFIRM YOUR EMAIL') => route('admin.password.reset', $admin->forget_password_token)];
-
             try {
-                $this->sendMail($admin->email, $subject, $message, $link);
+                [$subject, $message] = $this->fetchEmailTemplate('password_reset', ['user_name' => $admin->name]);
+                $link = [__('Reset Password') => route('admin.password.reset', $admin->forget_password_token)];
+                $this->sendMail($admin->email, $subject, $message, $link, immediate: true);
             } catch (\Exception $e) {
-                info($e->getMessage());
+                return $this->handleMailException($e);
             }
 
             $notification = __('A password reset link has been send to your mail');

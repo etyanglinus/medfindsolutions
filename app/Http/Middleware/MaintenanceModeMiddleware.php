@@ -18,13 +18,25 @@ class MaintenanceModeMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         $maintenance = app(MaintenanceService::class);
-        if (!$maintenance->isActive() || Auth::guard('admin')->check()) {
+        if (!$maintenance->isActive()) {
+            return $next($request);
+        }
+
+        $admin = Auth::guard('admin')->user();
+        if ($admin?->is_super_admin && $admin->status === 'active') {
+            return $next($request);
+        }
+
+        if ($request->routeIs(
+            'admin.login', 'admin.store-login', 'admin.logout', 'admin.password.request',
+            'admin.forget-password', 'admin.password.reset', 'admin.password.reset-store',
+        )) {
             return $next($request);
         }
 
         $until = $maintenance->until();
         $retryAfter = $until ? max(60, now()->diffInSeconds($until, false)) : 3600;
-        if ($request->expectsJson()) {
+        if ($request->expectsJson() || $request->is('api', 'api/*')) {
             return response()->json(['message' => __('The site is under maintenance.'), 'back_at' => $until?->toIso8601String()], 503, ['Retry-After' => $retryAfter]);
         }
         return response()->view('maintenance', ['until' => $until], 503, ['Retry-After' => $retryAfter]);

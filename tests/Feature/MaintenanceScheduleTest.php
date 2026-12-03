@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendMaintenanceAnnouncement;
 use App\Http\Middleware\MaintenanceModeMiddleware;
 use App\Models\Admin;
 use App\Services\MaintenanceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -18,6 +20,7 @@ class MaintenanceScheduleTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Bus::fake([SendMaintenanceAnnouncement::class]);
         foreach (['maintenance_mode' => '0', 'maintenance_until' => '', 'maintenance_title' => 'Back soon', 'maintenance_description' => '<p>Upgrading</p>', 'app_name' => 'MedFind'] as $k => $v) {
             DB::table('settings')->updateOrInsert(['key' => $k], ['value' => $v]);
         }
@@ -58,6 +61,33 @@ class MaintenanceScheduleTest extends TestCase
         app(MaintenanceService::class)->stop();
         $this->assertFalse(app(MaintenanceService::class)->isActive());
     }
+
+    public function test_maintenance_blocks_web_and_api_routes_and_sales_employees(): void
+    {
+        app(MaintenanceService::class)->start(null);
+
+        $this->get('/admin/dashboard')->assertStatus(503);
+        $this->postJson('/api/provider-payments/paystack/webhook')->assertStatus(503);
+
+        $employee = new Admin;
+        $employee->forceFill(['name' => 'Sales', 'email' => 'sales@example.test', 'password' => bcrypt('x'), 'status' => 'active', 'is_super_admin' => 0])->save();
+        $this->actingAs($employee, 'admin')->get('/admin/dashboard')->assertStatus(503);
+    }
+
+    public function test_notifications_are_dispatched_once_per_transition_including_expiry(): void
+    {
+        $maintenance = app(MaintenanceService::class);
+        $maintenance->start(now()->addMinutes(30));
+        $maintenance->start(now()->addMinutes(45));
+        $this->travel(46)->minutes();
+        $this->assertFalse($maintenance->isActive());
+        $maintenance->stop();
+
+        Bus::assertDispatchedTimes(SendMaintenanceAnnouncement::class, 2);
+        Bus::assertDispatched(SendMaintenanceAnnouncement::class, fn ($job) => $job->enabled);
+        Bus::assertDispatched(SendMaintenanceAnnouncement::class, fn ($job) => !$job->enabled);
+    }
+
 
     public function test_admin_can_start_for_a_duration_and_until_must_be_in_the_future(): void
     {
