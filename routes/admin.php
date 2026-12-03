@@ -98,6 +98,9 @@ Route::group(['middleware'=>'translation', 'as' => 'admin.', 'prefix' => 'admin'
     // Settings routes
     Route::get('settings', [SettingController::class, 'settings'])->name('settings');
 
+    Route::get('pages/footer/{page?}', [\App\Http\Controllers\Admin\FooterPageController::class, 'edit'])->middleware('auth:admin')->name('footer-pages.edit');
+    Route::put('pages/footer/{page}', [\App\Http\Controllers\Admin\FooterPageController::class, 'update'])->middleware('auth:admin')->name('footer-pages.update');
+
     Route::name('pages.')->prefix('pages')->group(function () {
         Route::get('about-us', [AboutUsPageController::class, 'index'])->name('about-us.index');
         Route::put('about-us', [AboutUsPageController::class, 'update'])->name('about-us.update');

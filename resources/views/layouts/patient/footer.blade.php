@@ -82,6 +82,7 @@
                         <ul class="list-unstyled d-flex flex-column gap-2 m-0 p-0">
                             <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="{{ url('privacy-policy') }}">Privacy Policy</a></li>
                             <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="{{ url('terms-condition') }}">Terms &amp; Conditions</a></li>
+                            <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="{{ route('website.page', ['slug' => 'disclaimer']) }}">Disclaimer</a></li>
                             <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="{{ url('faq') }}">FAQ</a></li>
                             <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="{{ url('about-us') }}">About Us</a></li>
                             <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="mailto:info@medfindsolutions.co.ke">Contact Us</a></li>

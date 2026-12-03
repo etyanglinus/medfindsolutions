@@ -82,11 +82,16 @@
 
                 @if (checkAdminHasPermission('page.aboutus.view') || checkAdminHasPermission('page.faq.view') || checkAdminHasPermission('page.view'))
                     <li
-                        class="nav-item dropdown {{ isRoute(['admin.pages.about-us.index', 'admin.pages.contact-page.index', 'admin.pages.faq-page.index', 'admin.custom-pages.*', 'admin.pages.utility-page.index', 'admin.social.media.*','admin.pages.faq.index'], 'active') }}">
+                        class="nav-item dropdown {{ isRoute(['admin.footer-pages.*', 'admin.pages.about-us.index', 'admin.pages.contact-page.index', 'admin.pages.faq-page.index', 'admin.custom-pages.*', 'admin.pages.utility-page.index', 'admin.social.media.*','admin.pages.faq.index'], 'active') }}">
                         <a href="javascript:;" class="nav-link has-dropdown">
                             <i class="fas fa-th"></i><span>{{ __('Pages') }}</span>
                         </a>
                         <ul class="dropdown-menu">
+                            @if (auth('admin')->user()?->is_super_admin)
+                                <li class="{{ isRoute('admin.footer-pages.*', 'active') }}">
+                                    <a class="nav-link" href="{{ route('admin.footer-pages.edit') }}">{{ __('Footer Pages') }}</a>
+                                </li>
+                            @endif
                             @if (checkAdminHasPermission('page.aboutus.view'))
                                 <li class="{{ isRoute('admin.pages.about-us.index', 'active') }}">
                                     <a class="nav-link"

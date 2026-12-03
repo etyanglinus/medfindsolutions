@@ -699,6 +699,15 @@ class HomeController extends Controller {
     }
     
     public function faq() {
+        $customPage = CustomizeablePage::with('translation')
+            ->whereSlug(\App\Http\Controllers\Admin\FooterPageController::FAQ_SLUG)
+            ->whereStatus(true)
+            ->first();
+
+        if ($customPage?->translation?->description) {
+            return view('patient.custom-page', compact('customPage'));
+        }
+
         $faq_page = FaqPage::first();
         $faqCategories = FaqCategory::select('id')->with([
             'translation' => function ($query) {

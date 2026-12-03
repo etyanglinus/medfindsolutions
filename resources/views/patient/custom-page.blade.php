@@ -1,6 +1,5 @@
 @extends('layouts.patient.layout')
 @section('title')
-@section('title')
     <title>{{ $customPage?->title . ' | '. $setting?->app_name }}</title>
 @endsection
 @section('meta')
