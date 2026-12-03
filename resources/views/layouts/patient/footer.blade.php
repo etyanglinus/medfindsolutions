@@ -85,7 +85,7 @@
                             <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="{{ route('website.page', ['slug' => 'disclaimer']) }}">Disclaimer</a></li>
                             <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="{{ url('faq') }}">FAQ</a></li>
                             <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="{{ url('about-us') }}">About Us</a></li>
-                            <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="mailto:info@medfindsolutions.co.ke">Contact Us</a></li>
+                            <li><a class="footer-hover d-block py-1 text-decoration-none" style="color:#94a3b8" href="{{ route('website.contact-us') }}">{{ __('Contact Us') }}</a></li>
                         </ul>
                     </div>
                 </div>
@@ -135,7 +135,7 @@
                                 </div>
                                 <div>
                                     <small class="text-uppercase d-block fw-semibold mb-1" style="font-size:11px;color:#64748b;letter-spacing:.5px">Phone / WhatsApp</small>
-                                    <a href="tel:+254700000000"
+                                    <a href="tel:+254117295891"
                                        class="text-white text-decoration-none footer-hover fw-medium" style="font-size:.85rem">
                                         +254 117 295 891
                                     </a>

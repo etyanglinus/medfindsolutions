@@ -19,7 +19,7 @@ Route::middleware(['translation', 'maintenance.mode'])->group(function () {
     Route::get('home', fn() => to_route('home'));
 
     Route::name('website.')->group(function () {
-        Route::view('contact-us', 'patient.contact-us');
+        Route::view('contact-us', 'patient.contact-us')->name('contact-us');
         Route::get('partner/{type}/register', [PartnerAuthController::class, 'registerForm'])->whereIn('type', ['school', 'supplier'])->name('partner.register');
         Route::post('partner/{type}/register', [PartnerAuthController::class, 'register'])->whereIn('type', ['school', 'supplier'])->name('partner.register.store');
         Route::get('partner/{type}/login', [PartnerAuthController::class, 'loginForm'])->whereIn('type', ['school', 'supplier'])->name('partner.login');

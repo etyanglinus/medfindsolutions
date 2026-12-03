@@ -224,7 +224,7 @@
                             ['url' => route('website.medical-suppliers'), 'label' => __('Suppliers')],
                             ['url' => url('blog'),                 'label' => __('Blog')],
                             ['url' => url('about-us'),             'label' => __('About Us')],
-                            ['url' => url('contact-us'),           'label' => __('Contact Us')],
+                            ['url' => route('website.contact-us'),           'label' => __('Contact Us')],
                         ];
                     @endphp
                     @foreach($navLinks as $link)
