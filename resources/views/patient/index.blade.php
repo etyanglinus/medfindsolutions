@@ -12,6 +12,18 @@
 
     <!-- Cross-directory Hero -->
     <section class="mf-home-hero">
+        <div class="mf-home-hero__photos" aria-hidden="true">
+            <picture class="mf-home-hero__photo is-current">
+                <source media="(max-width: 575.98px)" srcset="{{ asset('uploads/website-images/medfind-home-hero-mobile.webp') }}">
+                <img src="{{ asset('uploads/website-images/medfind-home-hero.webp') }}" alt="" fetchpriority="high">
+            </picture>
+            @foreach (['training', 'facility', 'supplier'] as $heroScene)
+                <picture class="mf-home-hero__photo">
+                    <source media="(max-width: 575.98px)" data-srcset="{{ asset('uploads/website-images/medfind-hero-' . $heroScene . '-mobile.webp') }}">
+                    <img data-src="{{ asset('uploads/website-images/medfind-hero-' . $heroScene . '.webp') }}" alt="" decoding="async">
+                </picture>
+            @endforeach
+        </div>
         <div class="container">
             <div class="mf-home-hero__content">
                 <span class="mf-home-hero__eyebrow"><i class="fas fa-compass me-2"></i>{{ __('Kenya healthcare directory') }}</span>
@@ -334,6 +346,55 @@
             category.addEventListener('change', syncSearch);
             syncSearch();
         });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const hero = document.querySelector('.mf-home-hero');
+            const slides = [...hero.querySelectorAll('.mf-home-hero__photo')];
+            const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const slideDuration = 7000;
+            let current = slides[0];
+            let outgoing;
+            let nextIndex = 1;
+
+            function isPaused() {
+                return motion.matches || document.hidden || hero.matches(':focus-within');
+            }
+
+            async function rotatePhoto() {
+                if (isPaused()) {
+                    window.setTimeout(rotatePhoto, slideDuration);
+                    return;
+                }
+
+                const next = slides[nextIndex];
+                nextIndex = (nextIndex + 1) % slides.length;
+                const photo = next.querySelector('img');
+                if (photo.dataset.src) {
+                    const mobile = next.querySelector('source');
+                    mobile.srcset = mobile.dataset.srcset;
+                    photo.src = photo.dataset.src;
+                    delete photo.dataset.src;
+                }
+
+                try {
+                    await photo.decode();
+
+                    if (!isPaused() && next !== current) {
+                        outgoing?.classList.remove('is-outgoing');
+                        outgoing = current;
+                        outgoing.classList.replace('is-current', 'is-outgoing');
+                        next.classList.add('is-current');
+                        current = next;
+                    }
+                } catch {
+                    // Keep the current photo visible if the next image cannot be decoded.
+                }
+
+                window.setTimeout(rotatePhoto, slideDuration);
+            }
+
+            window.setTimeout(rotatePhoto, slideDuration);
+        });
     </script>
 
     <!-- Extra UI Style Extensions Hook -->
@@ -348,18 +409,20 @@
             padding: clamp(3.5rem, 6vw, 6rem) 0;
             position: relative;
         }
-        .mf-home-hero::before,
+        .mf-home-hero__photos,
+        .mf-home-hero__photo,
         .mf-home-hero::after {
-            content: '';
             position: absolute;
             inset: 0;
             pointer-events: none;
         }
-        .mf-home-hero::before {
-            background: url('{{ asset('uploads/website-images/medfind-home-hero.webp') }}') center 10% / cover no-repeat;
-            z-index: -2;
-        }
+        .mf-home-hero__photos { z-index: -2; }
+        .mf-home-hero__photo { opacity: 0; }
+        .mf-home-hero__photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 10%; }
+        .mf-home-hero__photo.is-outgoing { opacity: 1; z-index: 1; }
+        .mf-home-hero__photo.is-current { opacity: 1; z-index: 2; }
         .mf-home-hero::after {
+            content: '';
             background: linear-gradient(90deg, #082c36 0%, rgba(8,44,54,.97) 28%, rgba(8,44,54,.84) 43%, rgba(8,44,54,.18) 68%, transparent 84%);
             z-index: -1;
         }
@@ -386,22 +449,13 @@
 
         @media (max-width: 991.98px) {
             .mf-home-hero { min-height: 0; padding: clamp(12rem, 34vw, 17rem) 0 2.75rem; }
-            .mf-home-hero::before {
-                background-image: url('{{ asset('uploads/website-images/medfind-home-hero-mobile.webp') }}');
-                background-position: center top;
-                background-size: cover;
-                bottom: auto;
-                height: clamp(15rem, 44vw, 22rem);
-            }
+            .mf-home-hero__photos { bottom: auto; height: clamp(15rem, 44vw, 22rem); }
+            .mf-home-hero__photo img { object-position: center top; }
             .mf-home-hero::after {
                 background: linear-gradient(180deg, transparent 2rem, rgba(8,44,54,.12) 7rem, #082c36 clamp(15rem, 44vw, 22rem));
             }
         }
-        @media (min-width: 576px) and (max-width: 991.98px) {
-            .mf-home-hero::before {
-                background-image: url('{{ asset('uploads/website-images/medfind-home-hero.webp') }}');
-            }
-        }
+
         @media (max-width: 767.98px) {
             .mf-global-search { border-width: 3px; flex-wrap: wrap; }
             .mf-global-search__query, .mf-global-search__category { flex-basis: 100%; }
@@ -409,13 +463,18 @@
             .mf-global-search__button { min-height: 46px; width: 100%; }
         }
         @media (prefers-reduced-motion: no-preference) {
-            .mf-home-hero::before { animation: mf-hero-photo-in .65s ease-out both; }
+            .mf-home-hero__photo.is-current { animation: mf-hero-photo-in .85s ease-in-out both; }
             .mf-home-hero__content { animation: mf-hero-content-in .55s ease-out both; }
             .mf-global-search__button i { transition: transform .2s ease; }
             .mf-global-search__button:hover i { transform: translateX(3px); }
         }
+        @media (prefers-reduced-motion: reduce) {
+            .mf-home-hero__photo:first-child { opacity: 1; }
+            .mf-home-hero__photo:not(:first-child) { display: none; }
+            .mf-global-search__button { transition: none; }
+        }
         @keyframes mf-hero-photo-in {
-            from { opacity: .45; }
+            from { opacity: 0; }
             to { opacity: 1; }
         }
         @keyframes mf-hero-content-in {
