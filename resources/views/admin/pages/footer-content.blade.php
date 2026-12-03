@@ -30,7 +30,9 @@
                             <label for="footer-page-content">{{ __('Page content') }}</label>
                             <p id="footer-paste-help" class="text-muted">
                                 {{ __('Copy the text from your Word document and paste it below. Paragraphs and line breaks are kept.') }}
-                                @if ($page === 'faq')
+                                @if ($page === 'about-us')
+                                    {{ __('You can use Markdown for headings, bold text, dividers, and bullet lists.') }}
+                                @elseif ($page === 'faq')
                                     {{ __('Put each numbered question on its own line, followed by its answer.') }}
                                 @endif
                             </p>

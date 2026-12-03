@@ -7,6 +7,11 @@
         content="{{ seoSetting()->where('page_name', 'About')->first()->seo_description ?? 'About | Medfind' }}">
 @endsection
 @section('patient-content')
+    @php
+        $aboutContent = \App\Support\AboutPageContent::render($about?->about_description);
+        $showMission = $about?->mission_status && !\App\Support\AboutPageContent::hasHeading($aboutContent, 'Our Mission');
+        $showVision = $about?->vision_status && !\App\Support\AboutPageContent::hasHeading($aboutContent, 'Our Vision');
+    @endphp
     <!--Banner Start-->
     <div class="banner-area flex"
         style="background-image:url({{ $setting?->breadcrumb_image ? url($setting?->breadcrumb_image) : '' }});">
@@ -34,7 +39,7 @@
                 <div class="row">
                     <div class="col-lg-7">
                         <div class="about1-text sm_pr_0 pr_150 mt_30">
-                            {!! $about?->about_description !!}
+                            {!! $aboutContent !!}
                         </div>
                     </div>
                     <div class="col-lg-5">
@@ -52,11 +57,11 @@
     <!--About Us End-->
 
 
-    @if ($about)
+    @if ($showMission || $showVision)
         <!--Mission Start-->
         <div class="mission-area bg-area pt_40 pb_90">
             <div class="container">
-                @if ($about?->mission_status)
+                @if ($showMission)
                     <div class="row align-items-center">
                         <div class="col-md-6 pt_30">
                             <div class="mission-img">
@@ -74,7 +79,7 @@
                     </div>
                 @endif
 
-                @if ($about?->vision_status)
+                @if ($showVision)
                     <div class="row align-items-center mt_40">
                         <div class="col-md-6 pt_30">
                             <div class="mission-text">
