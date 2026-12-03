@@ -22,7 +22,22 @@
                         <div class="alert alert-success" role="status">{{ session('message') }}</div>
                     @endif
 
-                    <h2 class="h4">{{ __($pages[$page][0]) }}</h2>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+                        <h2 class="h4 mb-2">{{ __($pages[$page][0]) }}</h2>
+                        @if ($hasDraft)
+                            <a class="btn btn-outline-primary mb-2"
+                                href="{{ route('admin.footer-pages.edit', ['page' => $page, 'draft' => $showDraft ? null : 1]) }}">
+                                {{ $showDraft ? __('View saved content') : __('Open supplied draft') }}
+                            </a>
+                        @endif
+                    </div>
+                    @if ($showDraft)
+                        <p class="text-muted">{{ __('This draft becomes public when you click Save and publish.') }}
+                            @if ($page === 'disclaimer')
+                                {{ __('Replace the effective date placeholder before publishing.') }}
+                            @endif
+                        </p>
+                    @endif
                     <form method="POST" action="{{ route('admin.footer-pages.update', ['page' => $page]) }}">
                         @csrf
                         @method('PUT')

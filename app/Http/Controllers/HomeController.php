@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Cache;
-use App\Models\FaqPage;
 use App\Models\AboutUsPage;
 use Illuminate\Http\Request;
 use Modules\Day\app\Models\Day;
@@ -705,10 +704,9 @@ class HomeController extends Controller {
             ->first();
 
         if ($customPage?->translation?->description) {
-            return view('patient.custom-page', compact('customPage'));
+            return view('patient.information', ['customPage' => $customPage, 'type' => 'faq', 'seoName' => 'FaQ']);
         }
 
-        $faq_page = FaqPage::first();
         $faqCategories = FaqCategory::select('id')->with([
             'translation' => function ($query) {
                 $query->select('faq_category_id', 'title');
@@ -720,13 +718,13 @@ class HomeController extends Controller {
                 $query->select('faq_id', 'question', 'answer');
             },
         ])->active()->get();
-        return view('patient.faq', compact('faq_page','faqCategories'));
+        return view('patient.faq', compact('faqCategories'));
     }
 
     public function privacyPolicy() {
         $customPage = CustomizeablePage::with('translation')->whereSlug('privacy-policy')->whereStatus(true)->first();
         if ($customPage) {
-            return view('patient.privacy-policy', compact('customPage'));
+            return view('patient.information', ['customPage' => $customPage, 'type' => 'privacy-policy', 'seoName' => 'Privacy Policy']);
         }
         abort(404);
     }
@@ -734,7 +732,7 @@ class HomeController extends Controller {
     public function termsCondition() {
         $customPage = CustomizeablePage::with('translation')->whereSlug('terms-contidions')->whereStatus(true)->first();
         if ($customPage) {
-            return view('patient.terms-condition', compact('customPage'));
+            return view('patient.information', ['customPage' => $customPage, 'type' => 'terms-condition', 'seoName' => 'Terms Condition']);
         }
         abort(404);
     }
@@ -742,6 +740,10 @@ class HomeController extends Controller {
     public function customPage($slug) {
         $customPage = CustomizeablePage::with('translation')->whereStatus(true)->whereSlug($slug)->first();
         if ($customPage) {
+            if ($slug === 'disclaimer') {
+                return view('patient.information', ['customPage' => $customPage, 'type' => 'disclaimer']);
+            }
+
             return view('patient.custom-page', compact('customPage'));
         }
         abort(404);

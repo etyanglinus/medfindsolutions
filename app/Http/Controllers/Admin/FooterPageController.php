@@ -30,10 +30,16 @@ class FooterPageController extends Controller
     {
         $this->authorizePage($request, $page);
 
+        $draftPath = resource_path('content/footer/'.$page.'.txt');
+        $hasDraft = is_file($draftPath);
+        $showDraft = $hasDraft && $request->boolean('draft');
+
         return view('admin.pages.footer-content', [
             'pages' => self::PAGES,
             'page' => $page,
-            'content' => $this->plainText($this->existingContent($page)),
+            'content' => $showDraft ? trim(file_get_contents($draftPath)) : $this->plainText($this->existingContent($page)),
+            'hasDraft' => $hasDraft,
+            'showDraft' => $showDraft,
             'publicUrl' => url($page === 'disclaimer' ? 'page/disclaimer' : $page),
         ]);
     }
