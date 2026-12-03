@@ -7,16 +7,16 @@ use App\Models\AboutUsPage;
 use App\Models\AboutUsPageTranslation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Modules\Faq\app\Models\Faq;
-use Modules\Language\app\Models\Language;
 use Modules\PageBuilder\app\Models\CustomizeablePage;
 
 class FooterPageController extends Controller
 {
     public const FAQ_SLUG = 'footer-faq-content';
+
+    private const CONTENT_LOCALE = 'en';
 
     private const PAGES = [
         'about-us' => ['About Us', 'about-us'],
@@ -29,15 +29,11 @@ class FooterPageController extends Controller
     public function edit(Request $request, string $page = 'about-us'): View
     {
         $this->authorizePage($request, $page);
-        $languages = $this->languages();
-        $code = $this->resolveLanguage($languages, $request->query('code'));
 
         return view('admin.pages.footer-content', [
             'pages' => self::PAGES,
             'page' => $page,
-            'code' => $code,
-            'languages' => $languages,
-            'content' => $this->plainText($this->existingContent($page, $code)),
+            'content' => $this->plainText($this->existingContent($page)),
             'publicUrl' => url($page === 'disclaimer' ? 'page/disclaimer' : $page),
         ]);
     }
@@ -48,21 +44,11 @@ class FooterPageController extends Controller
         $data = $request->validate([
             'content' => ['required', 'string', 'max:100000'],
         ]);
-        $selectedCode = $request->query('code') ?? $request->input('code');
-        $languages = $this->languages();
-        $code = $this->resolveLanguage($languages, $selectedCode);
-
-        if ($languages->isNotEmpty() && $selectedCode !== null && $selectedCode !== $code) {
-            return redirect()->route('admin.footer-pages.edit', ['page' => $page, 'code' => $code])
-                ->withInput(['content' => $data['content']])
-                ->with('footer-language-warning', __('That language is no longer available. Your text is still below. Review the language and click Save and publish again.'));
-        }
-
         $text = str_replace(["\r\n", "\r"], "\n", $data['content']);
         [$title, $slug] = self::PAGES[$page];
 
-        DB::transaction(function () use ($page, $title, $slug, $code, $text) {
-            $previous = $this->existingContent($page, $code);
+        DB::transaction(function () use ($page, $title, $slug, $text) {
+            $previous = $this->existingContent($page);
             $html = $previous !== '' && $this->plainText($previous) === $text
                 ? $previous
                 : $this->formatContent($text, $page === 'faq');
@@ -70,8 +56,8 @@ class FooterPageController extends Controller
             if ($page === 'about-us') {
                 $about = AboutUsPage::first() ?? new AboutUsPage;
                 $about->fill(['status' => true])->save();
-                $translation = $about->translations()->where('lang_code', $code)->first() ?? new AboutUsPageTranslation;
-                $translation->forceFill(['lang_code' => $code, 'about_description' => $html]);
+                $translation = $about->translations()->where('lang_code', self::CONTENT_LOCALE)->first() ?? new AboutUsPageTranslation;
+                $translation->forceFill(['lang_code' => self::CONTENT_LOCALE, 'about_description' => $html]);
                 $about->translations()->save($translation);
                 return;
             }
@@ -80,30 +66,11 @@ class FooterPageController extends Controller
                 ['slug' => $page === 'faq' ? self::FAQ_SLUG : $slug],
                 ['status' => true],
             );
-            $record->translations()->updateOrCreate(['lang_code' => $code], ['title' => __($title), 'description' => $html]);
+            $record->translations()->updateOrCreate(['lang_code' => self::CONTENT_LOCALE], ['title' => __($title), 'description' => $html]);
         });
 
-        return redirect()->route('admin.footer-pages.edit', ['page' => $page, 'code' => $code])
+        return redirect()->route('admin.footer-pages.edit', ['page' => $page])
             ->with('message', __('Page saved.'));
-    }
-
-    private function languages(): Collection
-    {
-        return Language::orderBy('name')->get(['code', 'name', 'is_default']);
-    }
-
-    private function resolveLanguage(Collection $languages, mixed $selectedCode): string
-    {
-        $sessionCode = getSessionLanguage();
-
-        if (is_string($selectedCode) && $languages->contains('code', $selectedCode)) {
-            return $selectedCode;
-        }
-
-        return $languages->firstWhere('code', $sessionCode)?->code
-            ?? $languages->firstWhere('is_default', true)?->code
-            ?? $languages->first()?->code
-            ?? $sessionCode;
     }
 
     private function authorizePage(Request $request, string $page): void
@@ -112,14 +79,14 @@ class FooterPageController extends Controller
         abort_unless(isset(self::PAGES[$page]), 404);
     }
 
-    private function existingContent(string $page, string $code): string
+    private function existingContent(string $page): string
     {
         if ($page === 'about-us') {
-            return AboutUsPage::first()?->getTranslation($code)?->about_description ?? '';
+            return AboutUsPage::first()?->getTranslation(self::CONTENT_LOCALE)?->about_description ?? '';
         }
 
         $slug = $page === 'faq' ? self::FAQ_SLUG : self::PAGES[$page][1];
-        $html = CustomizeablePage::whereSlug($slug)->first()?->translations()->where('lang_code', $code)->value('description');
+        $html = CustomizeablePage::whereSlug($slug)->first()?->translations()->where('lang_code', self::CONTENT_LOCALE)->value('description');
         if ($page === 'disclaimer' && $html === '<p>Content for this disclaimer has not yet been added.</p>') {
             return '';
         }
@@ -129,7 +96,7 @@ class FooterPageController extends Controller
 
         $faqs = Faq::active()
             ->whereHas('category', fn ($query) => $query->active())
-            ->with(['translations' => fn ($query) => $query->where('lang_code', $code)])
+            ->with(['translations' => fn ($query) => $query->where('lang_code', self::CONTENT_LOCALE)])
             ->orderBy('faq_category_id')->orderBy('id')->get();
 
         $text = $faqs->pluck('translations')->flatten()->values()->map(
