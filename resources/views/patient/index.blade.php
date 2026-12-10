@@ -131,42 +131,41 @@
         </section>
     @endif
 
-    <!-- Section 3: Healthcare Courses -->
-    <section class="py-5 mf-discovery-services mf-discovery-services--courses">
+    <!-- Section 3: Healthcare Courses — picture banner linking to the courses page, with the course search bar -->
+    <section class="py-5 mf-discovery-services mf-discovery-services--courses" aria-labelledby="home-courses-title">
         <div class="container">
-            <div class="row align-items-end g-3 mb-4">
-                <div class="col-lg-8">
+            <a href="{{ route('website.healthcare-courses') }}" class="mf-home-courses-banner">
+                <picture>
+                    <source media="(max-width: 575.98px)" srcset="{{ asset('uploads/website-images/medfind-hero-training-mobile.webp') }}">
+                    <img src="{{ asset('uploads/website-images/medfind-hero-training.webp') }}" alt="" loading="lazy" decoding="async">
+                </picture>
+                <div class="mf-home-courses-banner__body">
                     <span class="mf-eyebrow">{{ __('For students and professionals') }}</span>
-                    <h2 class="fw-bold text-dark mt-2 mb-2">{{ __('Healthcare Courses') }}</h2>
-                    <p class="text-muted mb-0">{{ __('Find courses and training institutions for your next healthcare career step.') }}</p>
+                    <h2 id="home-courses-title">{{ __('Healthcare Courses') }}</h2>
+                    <p>{{ __('Find healthcare training institutions and courses in Kenya, from nursing and clinical medicine to pharmacy, laboratory sciences and short courses.') }}</p>
+                    <span class="btn btn-light rounded-pill px-4">{{ __('Explore Healthcare Courses') }} <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></span>
                 </div>
-                <div class="col-lg-4 text-lg-end"><a href="{{ route('website.healthcare-courses') }}" class="mf-section-link">{{ __('Explore all courses') }} <i class="fas fa-arrow-right ms-2"></i></a></div>
+            </a>
+            <div class="mf-home-courses-search">
+                @include('patient.partials.course-search', ['variant' => 'home'])
             </div>
             @if(isset($featuredHealthcareCourses) && $featuredHealthcareCourses->isNotEmpty())
+                <div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+                    <h3 class="h5 fw-bold text-dark m-0">{{ __('Featured courses') }}</h3>
+                    <a href="{{ route('website.healthcare-courses') }}" class="text-decoration-none fw-semibold text-primary">{{ __('View all') }}</a>
+                </div>
                 <div class="row g-4">
                     @foreach($featuredHealthcareCourses->take(6) as $course)
                         <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
-                            <div class="mf-feature-card h-100">
-                                <div class="mf-feature-card__icon"><i class="fas fa-graduation-cap"></i></div>
+                            <a href="{{ route('website.healthcare-institution', ['slug' => $course->institution_slug]) }}#courses" class="mf-feature-card h-100 d-block text-decoration-none">
+                                <div class="mf-feature-card__icon"><i class="fas fa-graduation-cap" aria-hidden="true"></i></div>
                                 <h3>{{ $course->name }}</h3>
                                 <p>{{ $course->institution_name }}</p>
-                                <span><i class="fas fa-map-marker-alt me-1"></i>{{ $course->location }}</span>
-                            </div>
+                                @if($course->location)<span><i class="fas fa-map-marker-alt me-1" aria-hidden="true"></i>{{ $course->location }}</span>@endif
+                            </a>
                         </div>
                     @endforeach
                 </div>
-            @else
-                <div class="row g-4"><div class="col-lg-8">
-                    <a href="{{ route('website.healthcare-courses') }}" class="mf-discovery-card mf-discovery-card--courses h-100">
-                        <div class="mf-discovery-icon"><i class="fas fa-graduation-cap"></i></div>
-                        <div class="flex-grow-1">
-                            <span class="mf-card-kicker">{{ __('A focused directory is coming') }}</span>
-                            <h3>{{ __('Choose your path with confidence') }}</h3>
-                            <p>{{ __('Explore course areas, institution information and verified education partners in one place.') }}</p>
-                            <span class="mf-discovery-link">{{ __('Explore courses') }} <i class="fas fa-arrow-right ms-2"></i></span>
-                        </div>
-                    </a>
-                </div></div>
             @endif
         </div>
     </section>
@@ -178,9 +177,9 @@
                 <div class="col-lg-8">
                     <span class="mf-eyebrow">{{ __('For hospitals and businesses') }}</span>
                     <h2 class="fw-bold text-dark mt-2 mb-2">{{ __('Medical Suppliers') }}</h2>
-                    <p class="text-muted mb-0">{{ __('Find equipment, supplies and specialist services, then connect directly with the right supplier.') }}</p>
+                    <p class="text-muted mb-0">{{ __('Find companies supplying medical equipment, supplies and healthcare products.') }}</p>
                 </div>
-                <div class="col-lg-4 text-lg-end"><a href="{{ route('website.medical-suppliers') }}" class="mf-section-link">{{ __('Explore all suppliers') }} <i class="fas fa-arrow-right ms-2"></i></a></div>
+                <div class="col-lg-4 text-lg-end"><a href="{{ route('website.medical-suppliers') }}" class="btn btn-primary rounded-pill px-4 fw-semibold">{{ __('Explore Medical Suppliers') }} →</a></div>
             </div>
             @if(isset($featuredMedicalSuppliers) && $featuredMedicalSuppliers->isNotEmpty())
                 <div class="row g-4">
@@ -188,7 +187,7 @@
                         <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
                             <a href="{{ route('website.medical-supplier', ['slug' => $supplier->slug]) }}" class="mf-feature-card h-100 d-block text-decoration-none">
                                 <div class="mf-feature-card__icon"><i class="fas fa-boxes"></i></div>
-                                <h3>{{ $supplier->name }}</h3>@include('patient.partials.verified-badge', ['type' => 'supplier', 'id' => $supplier->id])
+                                <h3>{{ $supplier->name }}</h3>@include('patient.partials.partner-verified-badge', ['profile' => $supplier->providerProfile])
                                 <p>{{ $supplier->categories->pluck('name')->implode(', ') ?: implode(', ', $supplier->supplier_types ?? []) }}</p>
                                 <span><i class="fas fa-map-marker-alt me-1"></i>{{ $supplier->address }}</span>
                             </a>

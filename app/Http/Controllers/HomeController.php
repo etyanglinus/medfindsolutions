@@ -107,8 +107,8 @@ class HomeController extends Controller {
 
         // The featured lists only change when the rotation seed does (every 5 minutes), so build them
         // once per window and language instead of loading every provider on every homepage visit.
-        [$doctors, $featuredClinics, $featuredMedicalSuppliers, $featuredSupplierProducts] = Cache::remember(
-            'home.featured.'.$rotationSeed.'.'.app()->getLocale().'.'.(function_exists('getSessionLanguage') ? getSessionLanguage() : ''),
+        [$doctors, $featuredClinics, $featuredMedicalSuppliers, $featuredSupplierProducts, $featuredHealthcareCourses] = Cache::remember(
+            'home.featured.v2.'.$rotationSeed.'.'.app()->getLocale().'.'.(function_exists('getSessionLanguage') ? getSessionLanguage() : ''),
             300,
             function () use ($rotationSeed) {
                 // ============================================
@@ -245,7 +245,19 @@ class HomeController extends Controller {
                     })->filter(fn ($product) => $product->supplier?->providerProfile && $partnerPortal->allows($product->supplier->providerProfile, 'featured_products'))
                     ->take(6)->values();
 
-                return [$doctors, $featuredClinics, $featuredMedicalSuppliers, $featuredSupplierProducts];
+                // Courses from schools whose plan includes homepage exposure (Executive), rotating every 5 minutes.
+                $featuredHealthcareCourses = \Modules\HealthcareInstitution\app\Models\HealthcareInstitution::published()
+                    ->with(['providerProfile.subscriptions', 'courses' => fn ($q) => $q->where('approval_status', 'approved')->orderByDesc('is_featured')->orderBy('name')])
+                    ->get()
+                    ->filter(fn ($school) => $school->providerProfile && $partnerPortal->allows($school->providerProfile, 'homepage_rotation'))
+                    ->sortBy(fn ($school) => crc32($rotationSeed.':school:'.$school->id))
+                    ->flatMap(fn ($school) => $school->courses->take(2)->map(fn ($course) => (object) [
+                        'name' => $course->name, 'slug' => $course->slug, 'institution_name' => $school->name,
+                        'institution_slug' => $school->slug, 'location' => $school->location,
+                    ]))
+                    ->take(6)->values();
+
+                return [$doctors, $featuredClinics, $featuredMedicalSuppliers, $featuredSupplierProducts, $featuredHealthcareCourses];
             }
         );
 
@@ -289,6 +301,7 @@ class HomeController extends Controller {
             'featuredClinics', 
             'featuredMedicalSuppliers',
             'featuredSupplierProducts',
+            'featuredHealthcareCourses',
             'feature_blog', 
             'blogs'
         ));
