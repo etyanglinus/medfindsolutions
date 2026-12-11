@@ -26,6 +26,7 @@
 @endif
 <link rel="stylesheet" href="{{ asset('patient/css/responsive.css') }}?v={{ $setting?->version }}">
 <link rel="stylesheet" href="{{ asset('patient/css/medfind-public.css') }}?v={{ $setting?->version }}">
+<link rel="stylesheet" href="{{ asset('patient/css/medfind-directory.css') }}?v={{ @filemtime(public_path('patient/css/medfind-directory.css')) }}">
 
 
 <link rel="stylesheet" href="{{ asset('global/toastr/toastr.min.css') }}">

@@ -11,27 +11,41 @@ use Modules\HealthcareInstitution\app\Models\HealthcareCourse;
 use Modules\HealthcareInstitution\app\Models\HealthcareInstitution;
 use Modules\HealthcareInstitution\app\Models\HealthcareInstitutionEnquiry;
 use App\Services\PartnerPortalService;
+use App\Support\HealthcareDirectoryCatalog;
 
 class SchoolDirectoryController extends Controller
 {
     public function index(Request $request): View
     {
         $term = trim((string) $request->query('q', ''));
+        $course = trim((string) $request->query('course', ''));
+        $location = trim((string) $request->query('location', ''));
         $portal = app(PartnerPortalService::class);
+        $approvedCourse = fn ($q, string $name) => $q->where('approval_status', 'approved')->where('name', 'like', "%{$name}%");
         $institutions = HealthcareInstitution::published()
-            ->whereHas('providerProfile', fn ($q) => $q->whereHas('subscriptions', fn ($s) => $s->where('status', \App\Models\ProviderSubscription::STATUS_APPROVED)->where(fn ($w) => $w->whereNull('starts_at')->orWhere('starts_at', '<=', now()))->where(fn ($w) => $w->whereNull('expires_at')->orWhere('expires_at', '>', now()))))
             ->when($term !== '', fn ($q) => $q->where(fn ($s) => $s->where('name', 'like', "%{$term}%")
                 ->orWhere('location', 'like', "%{$term}%")
-                ->orWhereHas('courses', fn ($c) => $c->where('approval_status', 'approved')->where('name', 'like', "%{$term}%"))))
-            ->with(['providerProfile.subscriptions', 'courses' => fn ($q) => $q->where('approval_status', 'approved')->orderBy('name')]);
+                ->orWhereHas('courses', fn ($c) => $approvedCourse($c, $term))))
+            ->when($course !== '', fn ($q) => $q->whereHas('courses', fn ($c) => $approvedCourse($c, $course)))
+            ->when($location !== '', fn ($q) => $q->where('location', 'like', "%{$location}%"))
+            ->with(['providerProfile.subscriptions', 'courses' => fn ($q) => $q->where('approval_status', 'approved')->orderByDesc('is_featured')->orderBy('name')]);
         $institutions = \App\Support\PlanRanking::apply($institutions, 'school')->paginate(12)->withQueryString();
-        $publishedCourses = HealthcareCourse::query()->where('approval_status', 'approved')->whereHas('institution', fn ($q) => $q->published())
-            ->when($term !== '', fn ($q) => $q->where('name', 'like', "%{$term}%"))
-            ->select('name', 'slug')->distinct()->orderBy('name')->limit(100)->get();
+
+        // Every course in the client's list is browsable, with how many published institutions offer it.
+        $approvedNames = HealthcareCourse::query()->where('approval_status', 'approved')
+            ->whereHas('institution', fn ($q) => $q->published())->get(['name', 'healthcare_institution_id']);
+        $courseCatalog = collect(HealthcareDirectoryCatalog::COURSES)->map(fn ($name) => [
+            'name' => $name,
+            'count' => $approvedNames->filter(fn ($row) => Str::contains(Str::lower($row->name), Str::lower($name)))->pluck('healthcare_institution_id')->unique()->count(),
+        ]);
+        $otherCourses = $approvedNames->pluck('name')->map(fn ($name) => Str::squish($name))->unique()
+            ->reject(fn ($name) => collect(HealthcareDirectoryCatalog::COURSES)->contains(fn ($c) => Str::contains(Str::lower($name), Str::lower($c))))->sort()->values();
+
         $plans = app(\Modules\Doctor\app\Services\SubscriptionPlanService::class)->for('school');
-        $institutions->getCollection()->transform(function ($institution) use ($portal) {
+        $institutions->getCollection()->transform(function ($institution) use ($portal, $course) {
             $institution->public_entitlements = $institution->providerProfile ? $portal->entitlements($institution->providerProfile) : [];
-            $institution->public_courses = $institution->courses->filter(fn ($course) => ! $course->is_featured || ! empty($institution->public_entitlements['featured_courses']))->take(6);
+            $institution->public_courses = $institution->courses->filter(fn ($item) => ! $item->is_featured || ! empty($institution->public_entitlements['featured_courses']));
+            if ($course !== '') $institution->public_courses = $institution->public_courses->sortByDesc(fn ($item) => Str::contains(Str::lower($item->name), Str::lower($course)))->values();
             if (empty($institution->public_entitlements['campus_facilities'])) $institution->facilities = null;
             if (empty($institution->public_entitlements['practical_training'])) $institution->practical_training = null;
             if (empty($institution->public_entitlements['accommodation'])) $institution->accommodation = null;
@@ -39,7 +53,8 @@ class SchoolDirectoryController extends Controller
             if (empty($institution->public_entitlements['intake_promotion'])) { $institution->intake_campaign_title = null; $institution->intake_campaign_ends_at = null; }
             return $institution;
         });
-        return view('patient.healthcare-courses', compact('institutions', 'publishedCourses', 'term', 'plans'));
+        $locations = HealthcareInstitution::published()->whereNotNull('location')->pluck('location')->map(fn ($l) => Str::squish($l))->filter()->unique()->sort()->values();
+        return view('patient.healthcare-courses', compact('institutions', 'courseCatalog', 'otherCourses', 'term', 'course', 'location', 'locations', 'plans'));
     }
 
     public function course(string $slug): View

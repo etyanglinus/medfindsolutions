@@ -16,7 +16,7 @@
                     <h1 class="mb-1">{{ $institution->name }}</h1>
                     <p class="text-muted mb-0">{{ $institution->location }}</p>
                     @if($institution->providerProfile?->isVerified())
-                        <span class="badge bg-success">{{ __('Verified by MedFind') }}</span>
+                        <span class="mf-badge mf-badge--verified mt-2"><i class="fas fa-check-circle" aria-hidden="true"></i>{{ __('MedFind Verified Institution') }}</span>
                     @endif
                 </div>
             </div>
@@ -46,7 +46,7 @@
                         @endforeach
                     </div>
 
-                    <h2 class="h4 mt-4">{{ __('Approved courses') }}</h2>
+                    <h2 class="h4 mt-4" id="courses">{{ __('Courses offered') }}</h2>
                     @forelse($institution->public_courses as $course)
                         <section class="border rounded p-3 mb-3">
                             <h3 class="h5"><a href="{{ route('website.healthcare-course', ['slug' => $course->slug]) }}">{{ $course->name }}</a></h3>
@@ -65,6 +65,18 @@
                 </div>
 
                 <aside class="col-lg-4">
+                    @if($institution->providerProfile?->isVerified())
+                        <div class="mf-verify-panel mb-3">
+                            <h2 class="h6"><i class="fas fa-shield-alt me-2" aria-hidden="true"></i>{{ __('MedFind verification') }}</h2>
+                            <p class="small mb-2">{{ __('MedFind has reviewed this institution\'s registration and accreditation documents.') }}</p>
+                            <dl class="small mb-0">
+                                @if($institution->accreditation_body)<dt>{{ __('Verification body') }}</dt><dd>{{ $institution->accreditation_body }}</dd>@endif
+                                @if($institution->registration_number)<dt>{{ __('Registration number') }}</dt><dd>{{ $institution->registration_number }}</dd>@endif
+                                @if($institution->accreditation_expires_at)<dt>{{ __('Accreditation valid until') }}</dt><dd>{{ $institution->accreditation_expires_at->format('d M Y') }}</dd>@endif
+                                <dt>{{ __('Date verified') }}</dt><dd>{{ $institution->providerProfile->verified_at?->format('d M Y') }}</dd>
+                            </dl>
+                        </div>
+                    @endif
                     <div class="bg-light p-4 rounded">
                         <h2 class="h5">{{ __('Admissions contact') }}</h2>
                         <p>{{ $institution->contact_person }}<br><a href="tel:{{ $institution->phone }}">{{ $institution->phone }}</a><br><a href="mailto:{{ $institution->official_email }}">{{ $institution->official_email }}</a></p>

@@ -42,7 +42,7 @@ class PartnerPortalController extends Controller
     {
         [$record, $profile, $subscription, $entitlements] = $this->context($type);
         $items = $type === 'school' ? $record->courses()->latest()->get() : $record->products()->with('category')->latest()->get();
-        $categories = $type === 'supplier' ? SupplierCategory::with('parent')->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get() : collect();
+        $categories = $type === 'supplier' ? SupplierCategory::orderedTree() : collect();
         $quotes = $type === 'supplier' && ! empty($entitlements['inquiries']) ? $record->quotationRequests()->with('product')->latest()->take(8)->get() : collect();
         $enquiries = $type === 'school' && ! empty($entitlements['inquiries']) ? $record->enquiries()->with('course')->latest()->take(10)->get() : collect();
         $paymentHistory = $profile->paymentTransactions()->with('subscription')->latest()->take(10)->get();
@@ -58,7 +58,7 @@ class PartnerPortalController extends Controller
     public function profile(string $type): View
     {
         [$record, $profile, $subscription, $entitlements] = $this->context($type);
-        $categories = $type === 'supplier' ? SupplierCategory::with('parent')->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get() : collect();
+        $categories = $type === 'supplier' ? SupplierCategory::orderedTree() : collect();
         return view('provider.partner-profile', compact('type', 'record', 'profile', 'subscription', 'entitlements', 'categories'));
     }
 
@@ -97,7 +97,7 @@ class PartnerPortalController extends Controller
             'year_established' => ['nullable', 'integer', 'between:1800,' . now()->year],
             'registration_number' => ['nullable', 'string', 'max:150'],
             'verification_body' => ['nullable', 'string', 'max:255'],
-            'supplier_types' => ['sometimes', 'array', 'max:20'], 'supplier_types.*' => ['string', 'max:100', 'distinct'],
+            'supplier_types' => ['sometimes', 'array', 'max:20'], 'supplier_types.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(\App\Support\HealthcareDirectoryCatalog::SUPPLIER_TYPES)],
             'counties_served' => ['sometimes', 'array', 'max:47'], 'counties_served.*' => ['string', 'max:100', 'distinct'],
             'brands' => ['sometimes', 'array', 'max:100'], 'brands.*' => ['string', 'max:100', 'distinct'],
             'services' => ['sometimes', 'array', 'max:50'], 'services.*' => ['string', 'max:3000'],
@@ -224,6 +224,7 @@ class PartnerPortalController extends Controller
         if (! empty($entitlements['featured_courses'])) $rules['is_featured'] = ['sometimes', 'boolean'];
         $data = $request->validate($rules);
         $data['is_featured'] = ! empty($entitlements['featured_courses']) && $request->boolean('is_featured');
+        $data['name'] = \App\Support\HealthcareDirectoryCatalog::canonicalCourse($data['name']);
         $slug = Str::slug($data['name']);
         $base = $slug; $index = 1;
         while ($record->courses()->where('slug', $slug)->when($course, fn ($q) => $q->where('id', '!=', $course->id))->exists()) $slug = $base . '-' . $index++;
